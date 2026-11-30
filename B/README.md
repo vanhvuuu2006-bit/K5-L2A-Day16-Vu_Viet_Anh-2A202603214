@@ -80,26 +80,64 @@ Kết quả ví dụ: precision@2 của đối chứng là **1/2 (50%)** và c�
 
 Điền nội dung thật dưới từng mục sau.
 
+
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+Phạm vi bài toán: Tìm kiếm các bức ảnh ghi lại tình huống tương tác cụ thể: "Người đi dạo cùng chó hoặc ngồi/đứng sát cạnh chó" trong một kho gồm 500 bức ảnh đời thực (tập COCO 2017) mà không sử dụng nhãn phân loại có sẵn để xếp hạng.
+Giả thuyết nghiên cứu: Cách tìm truyền thống chỉ dựa vào việc nhận diện từng vật thể rời rạc ("có người" và "có chó") sẽ dễ bỏ sót các ảnh chụp từ xa (khi chú chó nhỏ) và không hiểu được hai đối tượng này có đang tương tác với nhau hay không. Ngược lại, nếu dùng mô hình AI có khả năng đọc hiểu ngôn ngữ tự nhiên để tìm kiếm bằng cả một câu mô tả hành động, hệ thống sẽ nắm bắt được ngữ cảnh chung của bức ảnh và tìm ra nhiều kết quả chính xác hơn.
+Tài liệu kỹ thuật tham khảo: Slide bài giảng
+Lý do chọn phương pháp: Phương pháp tìm kiếm bằng ngôn ngữ (OpenCLIP) không đòi hỏi phải tốn công gán nhãn lại dữ liệu hay huấn luyện một mô hình nhận diện riêng cho từng hành động hiếm gặp; người dùng chỉ cần diễn đạt tình huống mong muốn bằng câu chữ là có thể truy xuất ngay trên kho ảnh lớn.
 
-### Dữ liệu và quyền sử dụng
+### Dữ liệu và quyền sử dụng 
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+Lý do chọn dữ liệu: Sử dụng bộ dữ liệu ảnh công cộng COCO 2017 vì đây là tập ảnh đời thực đa dạng bối cảnh đường phố, công viên và sinh hoạt hằng ngày, rất phù hợp để thử nghiệm tìm kiếm các tình huống tương tác giữa người và vật nuôi mà không cần tự đi chụp mới.
+Cách chia tập và quy mô: Bốc ngẫu nhiên 500 bức ảnh độc lập bằng mã cố định `seed=16` để làm kho ứng viên duy nhất cho cả hai phương pháp tìm kiếm (mỗi ảnh tương ứng một cảnh riêng biệt, không trùng lặp).
+Những giới hạn của dữ liệu: Vì 500 ảnh được chọn ngẫu nhiên từ hàng chục chủ đề đời sống khác nhau, số lượng bức ảnh thực sự có tình huống "người đi dạo hoặc ngồi cạnh chó" trong kho này khá ít (chỉ khoảng 12 ảnh). Ngoài ra, nhãn có sẵn của dữ liệu chỉ đánh dấu rời rạc từng đối tượng chứ không ghi nhận mối quan hệ hành động giữa người và chó.
+Quyền sử dụng dữ liệu, nhãn và mô hình:
+- Dữ liệu & nhãn: Toàn bộ 500 ảnh đều được kiểm tra đường dẫn giấy phép gốc (`license_ref`); 100% ảnh thuộc nhóm giấy phép mở Creative Commons(CC-BY / CC-BY-NC / CC-BY-SA), cho phép sử dụng và chia sẻ phục vụ mục đích học tập, thực hành (`rights_status=allowed`, `share_allowed=yes`). Không sử dụng dữ liệu tự thu thập hay dữ liệu mô phỏng.
+- Mô hình: Sử dụng các mô hình AI mã nguồn mở miễn phí gồm `ssdlite320_mobilenet_v3_large` (giấy phép BSD-3-Clause) và `OpenCLIP ViT-B-32` (giấy phép MIT).
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+- **Môi trường và thư viện:** Chạy trực tiếp trên nền tảng đám mây **Google Colab** (Python 3.12, khuyến nghị bật GPU T4 để xử lý nhanh) với các thư viện chính: `fiftyone` (tải dữ liệu và kiểm tra bản quyền), `torch` và `torchvision` (chạy mô hình đối chứng), `open-clip-torch` (chạy mô hình tìm kiếm theo mô tả), `pandas` và `matplotlib` (xuất bảng kết quả và ghép ảnh minh chứng).
+- **Lệnh cài đặt thư viện (Ô 1):**
+  ```bash
+  pip install -q fiftyone open-clip-torch torch torchvision pandas pillow matplotlib
+  ```
+- **Cấu hình cố định (Reproducibility):** Sử dụng hạt giống ngẫu nhiên `seed=16`, kích thước kho ứng viên `500` ảnh và số lượng kết quả kiểm tra `K=20` cho mỗi phương pháp (không sử dụng nhãn gốc của dữ liệu trong quá trình xếp hạng).
+- Thứ tự chạy các ô trong notebook (`notebook_day16_B.ipynb`):
+  1. Ô 1: Cài đặt thư viện, tải 500 ảnh từ COCO 2017 (`split="validation"`, `seed=16`) 
+  2. Ô 2: Chạy đồng thời hai phương pháp tìm kiếm (Baseline tìm theo cặp nhãn `person` + `dog` và Proposed tìm bằng câu mô tả ngôn ngữ) để lấy ra 20 bức ảnh đứng đầu mỗi cách.
+  3. Ô 3 & Ô 4: Vẽ khung nhận diện minh họa cho Baseline, xuất hai bức ảnh tổng hợp (`evidence/baseline_top20.png` và `evidence/clip_top20.png`), đồng thời tự động tạo các tệp `submission.json`, `data_manifest.csv` và `evidence/selected.csv`.
+- Bước chạy lại nhanh khi Demo: Mở file `notebook_day16_B.ipynb` trên Google Colab và chọn `Runtime` -> `Run all`
+
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+- Phương pháp đối chứng (Baseline): Sử dụng mô hình nhận diện vật thể có sẵn (`ssdlite320_mobilenet_v3_large`) để tìm các bức ảnh xuất hiện đồng thời hai nhãn rời rạc là người (`person`) và chó (`dog`), sau đó sắp xếp theo điểm kết hợp từ cao xuống thấp để lấy 20 ảnh đứng đầu.
+- Điều kiện so sánh: Cả hai phương pháp đều chạy trên cùng một kho gồm 500 bức ảnh, cùng lấy ra số lượng kết quả kiểm tra là K = 20 ảnh và được chấm điểm thủ công theo cùng một quy tắc đã chốt trước: ảnh được tính là Đúng (`verified=true`) khi thấy rõ ít nhất 1 người và 1 chú chó đang đi dạo cùng nhau hoặc ngồi/đứng ngay sát cạnh nhau.
+- Đơn vị đếm: `image` (từng bức ảnh tĩnh riêng biệt).
+ 
+ Bảng tổng hợp kết quả:
+| Phương pháp tìm kiếm | Đơn vị đếm | Số mẫu đúng (`verified=true`) | Tỷ lệ chính xác (Precision@20) | Đường dẫn bằng chứng |
+| --- | :---: | :---: | :---: | --- |
+| Baseline (Nhận diện cặp nhãn `person` + `dog`) | `image` | 7 | 7/20 (35.0%) | `evidence/baseline_top20.png`, `evidence/selected.csv` |
+| Proposed(Tìm theo mô tả bằng OpenCLIP) | `image` | 9 | 9/20 (45.0%) | `evidence/clip_top20.png`, `evidence/selected.csv` |
+
+- Nhận xét chính: Phương pháp đề xuất tìm bằng câu mô tả đạt tỷ lệ chính xác 9/20, cao hơn 10.0% so với phương pháp đối chứng 7/20. Cụ thể, phương pháp đề xuất đã tìm thêm được 5 tình huống hợp lệ mà cách tìm truyền thống bỏ sót 
+
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+- Các ca sai và giới hạn của phương pháp:
+  - Lỗi nhầm lẫn do bối cảnh quen thuộc (Phương pháp OpenCLIP): Ở `img-158548` và `img-23937`, bức ảnh chỉ có một chú chó đang chạy chơi trên bãi cỏ công viên mà hoàn toàn không có người bên cạnh. Hệ thống vẫn xếp hạng cao vì khung cảnh "bãi cỏ công viên + chú chó" có ý nghĩa rất gần với cụm từ dắt chó đi dạo.
+  - Giới hạn do cạn nguồn ảnh phù hợp ở nửa sau danh sách: Vì trong 500 bức ảnh ngẫu nhiên chỉ có khoảng 12 bức ảnh thực sự đạt yêu cầu, nên khi bắt buộc phải lấy đủ 20 kết quả đầu tiên, từ vị trí thứ 11 trở đi hệ thống phải lấy thêm các ảnh người đi bộ trên phố hoặc bãi biển dù thiếu đối tượng chó ( `img-119516`, `img-334719`).
+  - Lỗi nhận diện giả ở phương pháp đối chứng (Baseline): Khi kho ảnh hết các cặp người–chó rõ nét, từ hạng #8 trở đi mô hình đối chứng buộc phải lấy cả những phán đoán có độ chắc chắn rất thấp, dẫn đến nhận nhầm cửa kính xe bán tải thành người (`img-474164`), áo khoác lông thành chó (`img-363188`), và con bò thành chó (`img-258911`).
+- Cách xử lý và kiểm chứng tiếp theo:
+  - Cách xử lý: Xây dựng quy trình kết hợp 2 bước: dùng OpenCLIP (tìm theo mô tả) ở bước 1 để gom rộng các ảnh có ngữ cảnh phù hợp, sau đó dùng bộ nhận diện vật thể ở bước 2 làm màng lọc kiểm tra xem trong ảnh có thực sự xuất hiện đồng thời cả "người" và "chó" hay không rồi mới đưa ra kết quả cuối cùng.
+  - Cách kiểm chứng: Mở rộng kho dữ liệu thử nghiệm từ 500 ảnh lên toàn bộ 5.000 ảnh của tập COCO 2017 Validation để có đủ lượng tình huống hiếm, sau đó đo lại chỉ số `Precision@20` của quy trình kết hợp 2 bước này so với từng phương pháp đơn lẻ.
+
 
 ### Demo và đóng góp
-
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+Thành viên thực hiện (Nhóm 1 người): Vũ Việt Anh - 2A202603214 — Xây dựng quy tắc xác minh tình huống, lập trình quy trình tải dữ liệu và kiểm tra bản quyền tự động trên Google Colab, kiểm tra thủ công toàn bộ 40 kết quả Top 20 và hoàn thiện báo cáo.
+- **Các bước đã Demo và giải thích ca sai: Chạy toàn bộ notebook trên Google Colab để xuất hai bảng lưới ảnh minh chứng (`evidence/baseline_top20.png`, `evidence/clip_top20.png`) cùng bảng dữ liệu `evidence/selected.csv`, đồng thời đối chiếu trực tiếp ca sai `img-158548` (ảnh chỉ có chó ngoài công viên) để minh họa hạn chế của việc tìm kiếm thuần túy theo ngữ cảnh.
