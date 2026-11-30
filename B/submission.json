@@ -2,21 +2,21 @@
   "schema": "day16-codex-v1",
   "group_id": "2A202603214",
   "track": "B",
-  "status": "draft",
+  "status": "completed",
   "protocol": {
-    "pool": "",
-    "evaluation_unit": "image_or_clip",
+    "pool": "coco-2017-val-500-seed16",
+    "evaluation_unit": "image",
     "baseline": {
-      "name": "",
-      "seed": null
+      "name": "Object Detection co-occurrence score P(person)*P(dog) (ssdlite320_mobilenet_v3_large)",
+      "seed": 16
     },
     "proposed": {
-      "name": "",
-      "seed": null
+      "name": "Semantic Image-Text Retrieval (OpenCLIP ViT-B-32)",
+      "seed": 16
     },
-    "split_rule": "",
-    "verification_rule": "",
-    "k": null,
-    "scenario": ""
+    "split_rule": "Chốt kho ứng viên gồm 500 ảnh ngẫu nhiên từ COCO 2017 validation có đầy đủ giấy phép Creative Commons trước khi chạy tìm kiếm.",
+    "verification_rule": "Xem từng ảnh và xác minh có ít nhất 1 người và 1 chú chó ở sát cạnh nhau hoặc đang tương tác (đi dạo có dây dắt, ngồi/đứng ngay cạnh nhau); loại trừ ảnh chó và người ở xa nhau hoặc thiếu một trong hai đối tượng.",
+    "k": 20,
+    "scenario": "Người đi dạo cùng chó hoặc ngồi/đứng sát cạnh chó."
   }
 }
